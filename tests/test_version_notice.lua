@@ -218,3 +218,16 @@ NoQuestHintsForeverAPI.MarkSettingSeen('NQH_HIDE_QUEST_TURN_INS')
 mapChar.hideQuestTurnIns=false
 assert(#session(mapChar,mapAccount,'1.8.0').messages==0)
 assert(not mapChar.hideQuestTurnIns and not NoQuestHintsForeverAPI.IsSettingNew('NQH_HIDE_QUEST_TURN_INS'))
+
+-- The independent default-OFF instance policy is introduced in 1.9.0.
+local instanceAccount={lastSeenVersion='1.8.0'}
+local instanceChar={enabled=true,hideQuestTurnIns=false,hideQuestLevels=true,onboardingComplete=true}
+local instanceUpgrade=session(instanceChar,instanceAccount,'1.9.0')
+assert(#instanceUpgrade.messages==1 and instanceUpgrade.messages[1]:find('new features',1,true))
+assert(NoQuestHintsForeverAPI.IsSettingNew('NQH_INSTANCE_GUIDANCE'))
+assert(not NoQuestHintsForeverAPI.IsInstanceGuidanceEnabled(),'upgrade opted player into exception')
+assert(instanceChar.enabled and not instanceChar.hideQuestTurnIns and instanceChar.hideQuestLevels)
+NoQuestHintsForeverAPI.SetInstanceGuidanceEnabled(true)
+NoQuestHintsForeverAPI.MarkSettingSeen('NQH_INSTANCE_GUIDANCE')
+assert(#session(instanceChar,instanceAccount,'1.9.0').messages==0)
+assert(NoQuestHintsForeverAPI.IsInstanceGuidanceEnabled() and not NoQuestHintsForeverAPI.IsSettingNew('NQH_INSTANCE_GUIDANCE'))
