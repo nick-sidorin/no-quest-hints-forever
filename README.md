@@ -12,6 +12,8 @@ Remember when finding a quest objective meant reading the description, looking a
 
 ## Features
 
+**Journal title stability preview (unreleased):** Native map-marker tooltip ticks can rebuild the journal repeatedly. The preview corrects existing journal title text/color in the same native update outside combat, including when map guidance is fully visible. Native hover, glow, clicks, selection and scrolling remain intact; tracker changes and other discovery/recovery work stay deferred. Protected/forbidden regions are skipped, and combat reconciliation waits until combat ends. This is a source-supported and automatically tested candidate, pending a real Forever check.
+
 > **Version 1.8.0:** Separate objective and turn-in map hiding, preserving existing preferences. Keep hand-in locations without objective spoilers; native marker glow and level-aware tooltips avoid hover-triggered journal flicker.
 
 > **Version 1.7.0:** Restore optional experience-bar and minimap hiding with the owner-tested fix. Never force action-bar layout from addon code. Spacing catches up on Blizzard’s next native layout update; both controls remain OFF in every preset.

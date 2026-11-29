@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Correct quest-journal numeric level/difficulty presentation synchronously after native journal rebuilds and row hover, outside combat. Prevent the deferred-only one-frame leak exposed by periodic tooltips on Blizzard-owned markers, including when both map-hiding options are OFF. Preserve native marker interactions and existing owned-marker isolation.
+- Keep tracker updates deferred, skip protected/forbidden presentation regions and retain recovery state. Preserve independent settings, native decorations, title-internal numbers and restoration. Source tracing and mocked regression checks pass; the preview still requires owner verification in Forever.
+
 ## [1.8.0] — 2026-11-20
 
 - Split map hiding into **Hide quest objectives** and **Hide quest turn-in locations**. Explore without objective areas/markers while keeping world-map ? markers for ready-to-turn-in quests. Navigation follows the active quest's permitted class; individual **Show hint** remains an override.

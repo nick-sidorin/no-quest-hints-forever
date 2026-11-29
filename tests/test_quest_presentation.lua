@@ -8,10 +8,12 @@ local info={
 }
 local function font(text,r,g,b)
  local f={text=text,rgba={r,g,b,1}}
+ function f:IsForbidden() return self.forbidden==true end
+ function f:IsProtected() return self.protected==true end
  function f:GetText() return self.text end
- function f:SetText(v) assert(not combat,"presentation write in combat");self.text=v end
+ function f:SetText(v) assert(not combat and not self.forbidden and not self.protected,"unsafe presentation write");self.text=v end
  function f:GetTextColor() return unpack(self.rgba) end
- function f:SetTextColor(...) assert(not combat,"color write in combat");self.rgba={...} end
+ function f:SetTextColor(...) assert(not combat and not self.forbidden and not self.protected,"unsafe color write");self.rgba={...} end
  return f
 end
 local journal={questID=1,info=info[1],Text=font("[2] [14+] Example [14] title",0,1,0),TagText=font("Elite",0,1,0)}
@@ -73,7 +75,8 @@ assert(journal.Text.text=="[2] Example [14] title", "removed party count or real
 assert(tracked.HeaderText.text=="|cffff0000Red quest|r", "level-only option must preserve difficulty markup")
 assert(journal.Text.rgba[2]==1 and header.Text.text=="[14] Zone")
 QuestLogQuests_Update()
-assert(journal.Text.text:find("[14+]",1,true),"native post-hook changed UI synchronously")
+-- The former deferred-only assertion allowed the reported one-frame leak.
+assert(journal.Text.text=="[2] Example [14] title", "journal post-hook leaked the native prefix until After(0)")
 flush();assert(journal.Text.text=="[2] Example [14] title")
 levels=false;difficulty=true;api.RefreshQuestPresentation();flush()
 assert(journal.Text.text=="[2] [14+] Example [14] title", "color-only setting removed numeric level")
@@ -128,5 +131,18 @@ assert(not api.RestoreQuestPresentation(), "combat restoration must retain pendi
 combat=false;events.callback(events,"PLAYER_REGEN_ENABLED");flush()
 assert(journal.Text.text=="[2] [14+] Example [14] title")
 assert(api.RestoreQuestPresentation())
+-- Forbidden/protected native regions stay untouched, with recoverable originals.
+levels=true;api.RefreshQuestPresentation();flush()
+for _,guard in ipairs({'forbidden','protected'}) do
+ journal.Text[guard]=true
+ QuestLogQuests_Update();flush()
+ assert(journal.Text.text:find('[14+]',1,true),'guarded native font was modified')
+ levels=false;api.RefreshQuestPresentation();flush()
+ assert(not api.RestoreQuestPresentation(),'guarded region recovery was forgotten')
+ journal.Text[guard]=nil
+ levels=true;api.RefreshQuestPresentation();flush()
+ assert(journal.Text.text=='[2] Example [14] title')
+end
+levels=false;api.RefreshQuestPresentation();flush();assert(api.RestoreQuestPresentation())
 assert(info[1].title=="Example [14] title" and info[1].difficultyLevel==14,"quest data mutated")
 io.write("PASS: quest numeric prefixes and difficulty colors independent, native hover, group counts, pooled reuse and combat deferral\n")
