@@ -12,7 +12,7 @@ Remember when finding a quest objective meant reading the description, looking a
 
 ## Features
 
-**Journal title stability preview (unreleased):** Native map-marker tooltip ticks can rebuild the journal repeatedly. The preview corrects existing journal title text/color in the same native update outside combat, including when map guidance is fully visible. Native hover, glow, clicks, selection and scrolling remain intact; tracker changes and other discovery/recovery work stay deferred. Protected/forbidden regions are skipped, and combat reconciliation waits until combat ends. This is a source-supported and automatically tested candidate, pending a real Forever check.
+**Journal title stability (1.9.0):** Native map-marker tooltip ticks can rebuild the journal repeatedly. The addon corrects existing journal title text/color in the same native update outside combat, including when map guidance is fully visible. Native hover, glow, clicks, selection and scrolling remain intact; tracker changes and other discovery/recovery work stay deferred. Protected/forbidden regions are skipped, and combat reconciliation waits until combat ends. The owner tested this correction in Forever and approved merging it.
 
 > **Version 1.8.0:** Separate objective and turn-in map hiding, preserving existing preferences. Keep hand-in locations without objective spoilers; native marker glow and level-aware tooltips avoid hover-triggered journal flicker.
 
@@ -65,15 +65,15 @@ On first upgrade, the new turn-in flag copies the old map-hiding choice; explici
 
 Owned marker hover uses a private tooltip with raw C quest titles and unfinished objectives, applying hidden level/difficulty before display. It does not dispatch native pin enter/leave, so hovering does not rebuild, highlight or auto-scroll the journal. The existing native HighlightTexture and LinkGlow regions provide inner/outer hover glow without the global highlight manager. Restore their prior visibility on leave/release and keep the selected Glow independent. Native click behavior remains. Blizzard-owned pins and the existing journal title filter are unchanged.
 
-The owner tested the final preview in Forever and approved release 1.8.0. The separate dungeon/raid exception PR is not included. Verification scenario: hide objectives, leave turn-in locations visible, then inspect an unfinished quest and a completed quest. Test individual Show hint/Hide hint, completion, both controls OFF and reload. Check waypoint Shift-click copying and Gamepad Beta map-close/movement for the previous regression scenarios. Automated tests do not establish taint safety or physical-controller compatibility.
+The owner tested the final preview in Forever and approved release 1.8.0. The dungeon/raid exception was added separately in 1.9.0. Verification scenario: hide objectives, leave turn-in locations visible, then inspect an unfinished quest and a completed quest. Test individual Show hint/Hide hint, completion, both controls OFF and reload. Check waypoint Shift-click copying and Gamepad Beta map-close/movement for the previous regression scenarios. Automated tests do not establish taint safety or physical-controller compatibility.
 
-## Dungeon and raid guidance preview (unreleased)
+## Dungeon and raid guidance (1.9.0)
 
 In **Dungeons and raids**, enable **Restore quest guidance** to temporarily stop hiding native quest tooltip lines, quest NPC names and yellow quest-progress messages inside dungeon (`party`) and raid (`raid`) instances. It is OFF by default, saved per character and retained when selecting a playstyle. **Restore game settings** and the native setting default turn it OFF.
 
 Only these three restrictions are suspended. Map markers and navigation keep their normal hiding and manual **Show hint** behavior. Quest levels/colors, prices, tracker, quest-item borders, timers, XP bar and full-minimap visibility stay as configured. Configured checkboxes remain checked while their effects are paused; leaving the instance reapplies them. Your own original Blizzard CVar choices are preserved, so settings you disabled yourself are not forcibly enabled. Saved per-quest permissions are unchanged.
 
-Native `IsInInstance()` classifies the location; outdoor groups, battlegrounds, arenas and scenarios are excluded. Login/reload and zone/loading transitions re-evaluate the policy. NPC-name CVar refreshes wait until loading/combat ends, while tooltip filtering reads the current effective policy. The same deferred refresh restores the native yellow quest-progress message categories, preserving their prior per-category visibility. Existing NPC-name limitations still apply. This preview needs owner verification in Forever; automated tests do not prove rendered hints or taint safety.
+Native `IsInInstance()` classifies the location; outdoor groups, battlegrounds, arenas and scenarios are excluded. Login/reload and zone/loading transitions re-evaluate the policy. NPC-name CVar refreshes wait until loading/combat ends, while tooltip filtering reads the current effective policy. The same deferred refresh restores the native yellow quest-progress message categories, preserving their prior per-category visibility. Existing NPC-name limitations still apply. The owner approved this option for release 1.9.0; automated tests do not establish universal taint safety.
 
 ## Getting started
 

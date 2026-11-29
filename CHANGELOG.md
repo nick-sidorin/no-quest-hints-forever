@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## [1.9.0] — 2026-11-29
 
-- Correct quest-journal numeric level/difficulty presentation synchronously after native journal rebuilds and row hover, outside combat. Prevent the deferred-only one-frame leak exposed by periodic tooltips on Blizzard-owned markers, including when both map-hiding options are OFF. Preserve native marker interactions and existing owned-marker isolation.
-- Keep tracker updates deferred, skip protected/forbidden presentation regions and retain recovery state. Preserve independent settings, native decorations, title-internal numbers and restoration. Source tracing and mocked regression checks pass; the preview still requires owner verification in Forever.
+- Add **Dungeons and raids → Restore quest guidance**, an optional per-character checkbox, OFF by default. Inside dungeon/raid instances, temporarily restore quest tooltip lines, quest/special NPC names and native yellow quest-progress announcements such as item 1/5. Resume saved hiding outside.
+- Preserve map objectives/turn-ins, navigation, manual Show hint permissions, prices, levels/colors, tracker, timers, bag borders and HUD choices. Restore original personal CVar and message-category baselines; do not force on guidance disabled by the player elsewhere. Playstyles retain the policy; restore/defaults turn it OFF.
+- Fix recurring quest-journal title flicker caused by native map-marker tooltip refresh, including with both map-hiding options OFF. Apply level/difficulty presentation in the same native journal update outside combat, preserving native marker hover, glow, clicks, selection and scrolling. The owner verified this correction before merge.
+- Keep tracker updates deferred; skip protected/forbidden journal regions and reconcile after combat. Preserve quest-name numbers, decorations, party counts and correct restoration.
+- Cover all official locales and identify the new instance checkbox in upgrade notices. All 23 automated suites pass. The owner approved both changes and this release; this is not universal taint or physical-controller verification.
 
 ## [1.8.0] — 2026-11-20
 
@@ -15,7 +18,6 @@
 
 **Minimap limitation:** Mixed modes keep the common native hint layer suppressed. Per-quest restoration of native minimap hints remains unavailable, and built-in questgiver icons are outside these controls. Native map coordinates/readiness data are required; no locations are invented.
 
-- Add an optional per-character dungeon/raid quest-guidance exception, OFF by default. Temporarily restore only quest tooltip lines, quest/special NPC names and native yellow quest-progress messages in native party/raid instances. Preserve configured checkboxes and all other effects; resume hiding on exit. Use native instance type rather than group membership; defer NPC-name CVar/progress refresh work during combat/loading. Map markers, navigation and manual Show hint behavior remain unchanged. Playstyles retain the exception policy; explicit restore/defaults turn it OFF.
 
 ## [1.7.0] — 2026-11-12
 

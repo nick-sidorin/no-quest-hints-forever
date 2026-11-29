@@ -4,7 +4,7 @@
 
 ## ✨ Features at a Glance
 
-Fourteen independent, optional controls:
+Fifteen independent, optional controls:
 
 - 🗺️ **Hide Quest Objectives** — Remove objective areas, markers and navigation for unfinished quests.
 - ❔ **Hide Quest Turn-in Locations** — Independently hide or retain world-map ? markers for quests ready to turn in.
@@ -12,6 +12,7 @@ Fourteen independent, optional controls:
 - 💬 **Hide Quest Tooltip Hints** — Remove quest names and objective counters from NPC and object tooltips.
 - 🎯 **Hide Quest NPC Names** — Hide floating names that reveal quest targets.
 - 🔕 **Hide Quest Progress Popups** — Remove yellow objective updates while keeping other game messages.
+- 🏰 **Restore Guidance in Dungeons and Raids** — Temporarily show quest tooltip hints, NPC names and yellow progress messages inside instances.
 - ⏱️ **Hide Quest Timers** — Keep Blizzard’s timer visible with a hidden tracker, or hide it independently.
 - 🔢 **Hide Quest Levels** — Remove numeric level prefixes from journal/tracker titles and addon map-marker tooltips.
 - 🎨 **Hide Difficulty Colors** — Show quest titles in ordinary yellow instead of difficulty colors.
@@ -48,6 +49,14 @@ Enable **Hide quest objectives** and leave **Hide quest turn-in locations** OFF 
 Map-marker tooltips respect hidden levels and difficulty colors immediately. Hover uses Blizzard’s original inner/outer glow without rebuilding or scrolling your quest list; click behavior remains available.
 
 **Minimap limitation:** Native hints cannot be restored for individual quests. Mixed modes keep the common minimap hint layer suppressed; this feature does not control native questgiver icons on the minimap.
+
+## 🏰 Quest Guidance in Dungeons and Raids
+
+Enable **Dungeons and raids → Restore quest guidance** to temporarily restore quest information in NPC/object tooltips, quest NPC names and yellow progress messages such as item 1/5 while inside a dungeon or raid instance.
+
+The option is **OFF by default**, saved per character and independent of your playstyle. Leaving the instance resumes your configured hiding. Your checkboxes remain checked while their effects are paused; your original Blizzard preferences are respected.
+
+Map markers and navigation, quest levels/colors, prices, the tracker, timers, bag borders and HUD settings stay as configured. Outdoor raid groups, battlegrounds and arenas do not activate this exception. Playstyles retain the option; **Restore game settings** turns it OFF.
 
 ## 🌍 Choose Your Adventure
 
@@ -104,7 +113,7 @@ Upgrade messages appear after loading and distinguish new features from fixes. N
 - Some special NPC names may also be hidden because Blizzard groups them with quest NPC names.
 - Custom bag borders and price overlays from other addons remain under those addons' control.
 
-**Update 1.8.0:** Separate objective and turn-in hiding, preserved existing choices, and native marker hover glow with level-aware tooltips and no hover-triggered quest-list flicker.
+**Update 1.9.0:** Optional dungeon/raid guidance restores tooltips, NPC names and yellow quest-progress messages inside instances. Fixes journal title flicker from native map-marker hover while preserving existing preferences and interactions.
 
 **[Report a Bug or Suggest a Feature](https://github.com/nick-sidorin/no-quest-hints-forever/issues)**
 
