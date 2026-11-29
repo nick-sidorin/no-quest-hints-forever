@@ -6,7 +6,7 @@ if not api then return end
 local records = setmetatable({}, { __mode = "k" })
 local hooked, queued = {}, false
 local journalScripts = setmetatable({}, { __mode = "k" })
-local queue
+local queue, refreshJournalRow
 
 local function inCombat()
     return type(InCombatLockdown) == "function" and InCombatLockdown()
@@ -62,11 +62,25 @@ local function sameColor(a, b)
     return true
 end
 
-local function restore()
+local function writable(object)
+    if not object then return false end
+    -- A synchronous post-hook is only for ordinary presentation regions.
+    for _, method in ipairs({"IsForbidden", "IsProtected"}) do
+        if type(object[method]) == "function" then
+            local ok, value = pcall(object[method], object)
+            if not ok or value then return false end
+        end
+    end
+    return true
+end
+
+local function restore(scope)
     for font, record in pairs(records) do
-        if questID(record.owner) ~= record.id then
+        if scope and record.scope ~= scope then
+            -- Journal callbacks must never synchronously touch tracker regions.
+        elseif questID(record.owner) ~= record.id then
             records[font] = nil -- pooled region belongs to a different quest now
-        else
+        elseif record.scope ~= "journal" or (writable(record.owner) and writable(font)) then
             local done = true
             if call(font.GetText, font) == record.lastText and type(font.SetText) == "function" then
                 done = pcall(font.SetText, font, record.originalText)
@@ -81,8 +95,9 @@ local function restore()
     end
 end
 
-local function apply(font, owner, hideLevels, hideDifficulty)
+local function apply(font, owner, hideLevels, hideDifficulty, scope)
     if not font or type(font.SetText) ~= "function" then return end
+    if scope == "journal" and (not writable(owner) or not writable(font)) then return end
     local id, title, level = metadata(owner)
     if not id then return end
     local current = call(font.GetText, font)
@@ -94,7 +109,7 @@ local function apply(font, owner, hideLevels, hideDifficulty)
         if record and record.id == id and sameColor(currentColor, record.lastColor) then
             originalColor = record.originalColor
         end
-        record = { owner=owner, id=id, originalText=current, originalColor=originalColor }
+        record = { owner=owner, id=id, scope=scope, originalText=current, originalColor=originalColor }
         records[font] = record
     elseif currentColor and not sameColor(currentColor, record.lastColor) then
         -- A fresh native hover/layout may have set a new difficulty color.
@@ -124,7 +139,29 @@ local function hookJournalScripts(button)
     -- XML rows can retain pre-hook function references. Append to the actual
     -- frame scripts too, rather than relying solely on global-name hooks.
     for _, event in ipairs({ "OnEnter", "OnLeave" }) do
-        if not scripts[event] then scripts[event] = pcall(button.HookScript, button, event, queue) end
+        if not scripts[event] then scripts[event] = pcall(button.HookScript, button, event, refreshJournalRow) end
+    end
+end
+
+-- Forever builds journal rows in local helpers, so their narrow accessible
+-- boundary is QuestLogQuests_Update's return. Only correct existing text/color;
+-- do not invoke native rebuild/layout/cache helpers from the post-hook.
+refreshJournalRow = function(button)
+    if inCombat() or not writable(button) or (button.info and button.info.isHeader) then return end
+    local levels = api.IsQuestLevelsHidden() == true
+    local difficulty = api.IsQuestDifficultyHidden() == true
+    if not levels and not difficulty then restore("journal"); return end
+    hookJournalScripts(button)
+    apply(button.Text, button, levels, difficulty, "journal")
+    apply(button.TagText, button, false, difficulty, "journal")
+end
+
+local function refreshJournal()
+    if inCombat() then return end
+    if not api.IsQuestLevelsHidden() and not api.IsQuestDifficultyHidden() then restore("journal"); return end
+    if QuestScrollFrame and QuestScrollFrame.titleFramePool
+        and type(QuestScrollFrame.titleFramePool.EnumerateActive) == "function" then
+        for button in QuestScrollFrame.titleFramePool:EnumerateActive() do refreshJournalRow(button) end
     end
 end
 
@@ -133,16 +170,7 @@ local function refresh()
     local levels = api.IsQuestLevelsHidden() == true
     local difficulty = api.IsQuestDifficultyHidden() == true
     if not levels and not difficulty then restore(); return end
-    if QuestScrollFrame and QuestScrollFrame.titleFramePool
-        and type(QuestScrollFrame.titleFramePool.EnumerateActive) == "function" then
-        for button in QuestScrollFrame.titleFramePool:EnumerateActive() do
-            if not (button.info and button.info.isHeader) then
-                hookJournalScripts(button)
-                apply(button.Text, button, levels, difficulty)
-                apply(button.TagText, button, false, difficulty)
-            end
-        end
-    end
+    refreshJournal()
     if QuestObjectiveTracker and type(QuestObjectiveTracker.usedBlocks) == "table" then
         for _, blocks in pairs(QuestObjectiveTracker.usedBlocks) do
             if type(blocks) == "table" then
@@ -166,8 +194,13 @@ end
 
 local function install()
     if type(hooksecurefunc) ~= "function" then return end
-    for _, name in ipairs({"QuestLogQuests_Update", "QuestMapLogTitleButton_OnEnter", "QuestMapLogTitleButton_OnLeave"}) do
-        if not hooked[name] and type(_G[name]) == "function" then hooked[name] = pcall(hooksecurefunc, name, queue) end
+    local journalHooks = {
+        QuestLogQuests_Update = refreshJournal,
+        QuestMapLogTitleButton_OnEnter = refreshJournalRow,
+        QuestMapLogTitleButton_OnLeave = refreshJournalRow,
+    }
+    for name, callback in pairs(journalHooks) do
+        if not hooked[name] and type(_G[name]) == "function" then hooked[name] = pcall(hooksecurefunc, name, callback) end
     end
     local mixin = ObjectiveTrackerBlockMixin
     if type(mixin) == "table" then
