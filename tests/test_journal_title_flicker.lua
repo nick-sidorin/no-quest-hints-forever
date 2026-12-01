@@ -125,9 +125,11 @@ local function session(objectivesHidden, turnInsHidden)
     CreateFromMixins=function(proto)local t={};for k,v in pairs(proto)do t[k]=v end;return t end
     assert(loadfile('NoQuestHintsForever/NoQuestHintsForever.lua'))()
     local api=NoQuestHintsForeverAPI
+    assert(loadfile('NoQuestHintsForever/QuestTitlePolicy.lua'))()
     assert(loadfile('NoQuestHintsForever/ControllerSupport.lua'))()
     assert(loadfile('NoQuestHintsForever/QuestHints.lua'))()
     assert(loadfile('NoQuestHintsForever/QuestMarkers.lua'))()
+    assert(loadfile('NoQuestHintsForever/QuestTitlePolicy.lua'))()
     assert(loadfile('NoQuestHintsForever/QuestPresentation.lua'))()
     event('ADDON_LOADED','NoQuestHintsForever');event('PLAYER_LOGIN');flush()
     local function check()

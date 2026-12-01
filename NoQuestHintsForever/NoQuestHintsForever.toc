@@ -9,6 +9,7 @@
 Localization.lua
 LocaleTranslations.lua
 NoQuestHintsForever.lua
+QuestTitlePolicy.lua
 ControllerSupport.lua
 Options.lua
 Onboarding.lua

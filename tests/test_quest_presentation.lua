@@ -66,6 +66,7 @@ local function flush()
  local count=0
  while #deferred>0 do count=count+1;assert(count<20);table.remove(deferred,1)() end
 end
+assert(loadfile('NoQuestHintsForever/QuestTitlePolicy.lua'))()
 assert(loadfile("NoQuestHintsForever/QuestPresentation.lua"))()
 local api=NoQuestHintsForeverAPI
 api.RefreshQuestPresentation();flush()

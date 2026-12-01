@@ -211,6 +211,9 @@ local function refreshMapPolicy()
     if NoQuestHintsForeverAPI and type(NoQuestHintsForeverAPI.RefreshQuestHintPins) == "function" then
         NoQuestHintsForeverAPI.RefreshQuestHintPins()
     end
+    if NoQuestHintsForeverAPI and NoQuestHintsForeverAPI.RefreshQuestPresentation then
+        NoQuestHintsForeverAPI.RefreshQuestPresentation()
+    end
 end
 
 -- Compatibility entry point for presets/restoration and existing callers.
@@ -382,6 +385,7 @@ local function setTrackerHidden(hidden)
     if not character then return end
     character.hideTracker = hidden == true
     updateTracker()
+    if NoQuestHintsForeverAPI.RefreshQuestPresentation then NoQuestHintsForeverAPI.RefreshQuestPresentation() end
 end
 
 local function setQuestTimersHidden(hidden)

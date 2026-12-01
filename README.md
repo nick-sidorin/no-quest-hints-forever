@@ -14,6 +14,8 @@ Remember when finding a quest objective meant reading the description, looking a
 
 **Journal title stability (1.9.0):** Native map-marker tooltip ticks can rebuild the journal repeatedly. The addon corrects existing journal title text/color in the same native update outside combat, including when map guidance is fully visible. Native hover, glow, clicks, selection and scrolling remain intact; tracker changes and other discovery/recovery work stay deferred. Protected/forbidden regions are skipped, and combat reconciliation waits until combat ends. The owner tested this correction in Forever and approved merging it.
 
+**Pending title consistency preview:** Level and difficulty preferences also apply to native world-map quest marker titles. A shared formatter serves the journal, HUD tracker and private map tooltips. Concrete tracker-block hooks schedule correction after native dirty updates, map-policy changes and hide/show transitions, including late-loaded or reused blocks. Native tooltip content/clicks are preserved; only its first title line is corrected. Tracker changes remain deferred. Combat/protected/forbidden regions are skipped until recovery, so native appearance can remain visible temporarily. Native blob tooltips already use raw titles; ambiguous hovered titles are left untouched. This preview needs in-game verification before release.
+
 > **Version 1.8.0:** Separate objective and turn-in map hiding, preserving existing preferences. Keep hand-in locations without objective spoilers; native marker glow and level-aware tooltips avoid hover-triggered journal flicker.
 
 > **Version 1.7.0:** Restore optional experience-bar and minimap hiding with the owner-tested fix. Never force action-bar layout from addon code. Spacing catches up on Blizzard’s next native layout update; both controls remain OFF in every preset.
@@ -63,7 +65,7 @@ Both ON preserves the former hidden-map behavior; both OFF restores the native g
 
 On first upgrade, the new turn-in flag copies the old map-hiding choice; explicit split choices survive reload. Presets hide both in Immersion/Full immersion and neither in As in Blizzard. Restore/native defaults turn both OFF. Other controls remain independent. Automatic turn-in markers need client-supplied coordinates and readiness data; no locations are invented. Native minimap hints cannot be restored per quest, so mixed modes leave the common minimap hint layer suppressed; built-in questgiver icons remain outside this feature's control.
 
-Owned marker hover uses a private tooltip with raw C quest titles and unfinished objectives, applying hidden level/difficulty before display. It does not dispatch native pin enter/leave, so hovering does not rebuild, highlight or auto-scroll the journal. The existing native HighlightTexture and LinkGlow regions provide inner/outer hover glow without the global highlight manager. Restore their prior visibility on leave/release and keep the selected Glow independent. Native click behavior remains. Blizzard-owned pins and the existing journal title filter are unchanged.
+Owned marker hover uses a private tooltip with raw C quest titles and unfinished objectives, applying hidden level/difficulty before display. It does not dispatch native pin enter/leave, so hovering does not rebuild, highlight or auto-scroll the journal. The existing native HighlightTexture and LinkGlow regions provide inner/outer hover glow without the global highlight manager. Restore their prior visibility on leave/release and keep the selected Glow independent. Native click behavior remains. Blizzard-owned pin interactions and the verified journal update boundary are preserved.
 
 The owner tested the final preview in Forever and approved release 1.8.0. The dungeon/raid exception was added separately in 1.9.0. Verification scenario: hide objectives, leave turn-in locations visible, then inspect an unfinished quest and a completed quest. Test individual Show hint/Hide hint, completion, both controls OFF and reload. Check waypoint Shift-click copying and Gamepad Beta map-close/movement for the previous regression scenarios. Automated tests do not establish taint safety or physical-controller compatibility.
 
@@ -99,6 +101,7 @@ World of Warcraft/
                 ├── QuestHintPins.xml
                 ├── QuestInlineHints.lua
                 ├── QuestTimers.lua           # Client-sourced deadlines and timed-quest details
+                ├── QuestTitlePolicy.lua      # Shared read-only quest title formatting
                 ├── QuestPresentation.lua     # Numeric title levels and difficulty-color filtering
                 ├── QuestTooltips.lua
                 ├── SellPrices.lua

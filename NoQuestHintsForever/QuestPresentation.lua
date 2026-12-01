@@ -7,6 +7,7 @@ local records = setmetatable({}, { __mode = "k" })
 local hooked, queued = {}, false
 local journalScripts = setmetatable({}, { __mode = "k" })
 local queue, refreshJournalRow
+local installTracker, installMapTooltips, refreshActiveMapTooltip
 
 local function inCombat()
     return type(InCombatLockdown) == "function" and InCombatLockdown()
@@ -23,31 +24,7 @@ local function questID(owner)
 end
 
 local function metadata(owner)
-    local id = questID(owner)
-    if type(id) ~= "number" or id <= 0 then return end
-    local info = type(owner.info) == "table" and owner.info or nil
-    if info and info.isHeader then return end
-    local log = C_QuestLog or {}
-    local title = info and info.title or call(log.GetTitleForQuestID, id)
-    local level = info and info.difficultyLevel or call(log.GetQuestDifficultyLevel, id)
-    if type(title) == "string" and type(level) == "number" then return id, title, level end
-end
-
-local function removeLevel(text, title, level)
-    local titleStart = text:find(title, 1, true)
-    if not titleStart then return text end
-    -- Only inspect decoration BEFORE the real title. Preserve group-member
-    -- counts and [numbers] which belong to the actual quest name itself.
-    local prefix = text:sub(1, titleStart - 1)
-    local pattern = "%[" .. tostring(math.floor(level)) .. "%+?%]%s*"
-    local start, finish, from = nil, nil, 1
-    while true do
-        local a, b = prefix:find(pattern, from)
-        if not a then break end
-        start, finish, from = a, b, b + 1
-    end
-    if start then prefix = prefix:sub(1, start - 1) .. prefix:sub(finish + 1) end
-    return prefix .. text:sub(titleStart)
+    return api.GetQuestTitleMetadata(owner)
 end
 
 local function color(font)
@@ -78,9 +55,9 @@ local function restore(scope)
     for font, record in pairs(records) do
         if scope and record.scope ~= scope then
             -- Journal callbacks must never synchronously touch tracker regions.
-        elseif questID(record.owner) ~= record.id then
+        elseif (record.context and not record.context()) or questID(record.owner) ~= record.id then
             records[font] = nil -- pooled region belongs to a different quest now
-        elseif record.scope ~= "journal" or (writable(record.owner) and writable(font)) then
+        elseif writable(record.owner) and writable(font) then
             local done = true
             if call(font.GetText, font) == record.lastText and type(font.SetText) == "function" then
                 done = pcall(font.SetText, font, record.originalText)
@@ -97,8 +74,8 @@ end
 
 local function apply(font, owner, hideLevels, hideDifficulty, scope)
     if not font or type(font.SetText) ~= "function" then return end
-    if scope == "journal" and (not writable(owner) or not writable(font)) then return end
-    local id, title, level = metadata(owner)
+    if not writable(owner) or not writable(font) then return end
+    local id = metadata(owner)
     if not id then return end
     local current = call(font.GetText, font)
     if type(current) ~= "string" then return end
@@ -115,13 +92,9 @@ local function apply(font, owner, hideLevels, hideDifficulty, scope)
         -- A fresh native hover/layout may have set a new difficulty color.
         record.originalColor = currentColor
     end
-    local desired = record.originalText
-    if hideLevels then desired = removeLevel(desired, title, level) end
-    if hideDifficulty then
-        -- The tracker may wrap its whole title with a native difficulty color.
-        -- Preserve internal link/icon markup and unrelated colored fragments.
-        desired = desired:match("^|c%x%x%x%x%x%x%x%x(.-)|r$") or desired
-    end
+    record.owner = owner
+    record.context = owner.nqhTooltipContext
+    local desired = api.FormatQuestTitle(record.originalText, owner, hideLevels, hideDifficulty)
     if desired ~= current then pcall(font.SetText, font, desired) end
     if hideDifficulty and type(font.SetTextColor) == "function" then
         local normal = NORMAL_FONT_COLOR or {r=1,g=0.82,b=0}
@@ -171,6 +144,9 @@ local function refresh()
     local difficulty = api.IsQuestDifficultyHidden() == true
     if not levels and not difficulty then restore(); return end
     refreshJournal()
+    installTracker()
+    installMapTooltips()
+    refreshActiveMapTooltip()
     if QuestObjectiveTracker and type(QuestObjectiveTracker.usedBlocks) == "table" then
         for _, blocks in pairs(QuestObjectiveTracker.usedBlocks) do
             if type(blocks) == "table" then
@@ -192,6 +168,125 @@ queue = function()
     end
 end
 
+local trackerHooks = setmetatable({}, { __mode = "k" })
+local pinHooks = setmetatable({}, { __mode = "k" })
+local mapHooks = setmetatable({}, { __mode = "k" })
+local tooltipPins = setmetatable({}, { __mode = "k" })
+
+local function post(object, method, callback, registry)
+    if not object or type(object[method]) ~= "function" or type(hooksecurefunc) ~= "function" then return end
+    local methods = registry[object] or {}
+    registry[object] = methods
+    if methods[method] == object[method] then return end
+    if pcall(hooksecurefunc, object, method, callback) then methods[method] = object[method] end
+end
+
+local function visitBlocks(callback)
+    local module = QuestObjectiveTracker
+    if not module or type(module.usedBlocks) ~= "table" then return end
+    for _, blocks in pairs(module.usedBlocks) do
+        if type(blocks) == "table" then
+            for _, block in pairs(blocks) do callback(block) end
+        end
+    end
+end
+
+installTracker = function()
+    if inCombat() then return end
+    local module = QuestObjectiveTracker
+    if not writable(module) then return end
+    local function attach(block)
+        if (type(block) ~= "table" and type(block) ~= "userdata") or not writable(block) then return end
+        local function changed(self)
+            if self.parentModule == QuestObjectiveTracker then queue() end
+        end
+        post(block, "SetHeader", changed, trackerHooks)
+        post(block, "UpdateHighlight", changed, trackerHooks)
+    end
+    -- GetBlock returns after pool registration and before UpdateSingle:SetHeader.
+    -- Enumerate read-only: never call GetBlock/UpdateSingle/MarkDirty ourselves.
+    post(module, "GetBlock", function()
+        if not inCombat() then visitBlocks(attach) end
+        queue()
+    end, trackerHooks)
+    post(module, "UpdateSingle", queue, trackerHooks)
+    visitBlocks(attach)
+end
+
+local function titleLine(tooltip)
+    local name = call(tooltip and tooltip.GetName, tooltip)
+    return tooltip and (tooltip.TextLeft1 or (name and _G[name .. "TextLeft1"]))
+end
+
+local function tooltipQuestID(pin, font)
+    if type(pin.GetQuestID) == "function" then return call(pin.GetQuestID, pin) end
+    -- Blob UpdateTooltip uses a raw title and keeps its hovered ID local. Resolve
+    -- only an unambiguous exact title from live journal C data; never guess IDs.
+    local text = call(font and font.GetText, font)
+    local log = C_QuestLog or {}
+    local count = call(log.GetNumQuestLogEntries)
+    if type(text) ~= "string" or type(count) ~= "number" then return end
+    local match
+    for i=1,count do
+        local info = call(log.GetInfo, i)
+        if type(info) == "table" and not info.isHeader and info.title == text then
+            if call(log.IsThreatQuest, info.questID) then return end
+            if match then return end
+            match = info.questID
+        end
+    end
+    return match
+end
+
+local function refreshMapTooltip(pin)
+    if inCombat() or not tooltipPins[pin] then return end
+    local tooltip = GameTooltip
+    if not writable(tooltip) or call(tooltip.GetOwner, tooltip) ~= pin then return end
+    local font = titleLine(tooltip)
+    if not writable(font) then return end
+    local id = tooltipQuestID(pin, font)
+    if not id then return end
+    local owner = { questID=id, nqhTooltipContext=function()
+        return GameTooltip == tooltip and call(tooltip.GetOwner, tooltip) == pin and tooltipQuestID(pin, font) == id
+    end }
+    local levels = api.IsQuestLevelsHidden() == true
+    local difficulty = api.IsQuestDifficultyHidden() == true
+    if not levels and not difficulty then restore("tooltip"); return end
+    apply(font, owner, levels, difficulty, "tooltip")
+end
+
+refreshActiveMapTooltip = function()
+    local owner = call(GameTooltip and GameTooltip.GetOwner, GameTooltip)
+    if owner then refreshMapTooltip(owner) end
+end
+
+installMapTooltips = function()
+    if inCombat() then return end
+    local map = WorldMapFrame
+    if not writable(map) or type(map.EnumeratePinsByTemplate) ~= "function" then return end
+    local function scan()
+        if inCombat() then return end
+        for _, template in ipairs({ "QuestPinTemplate", "QuestBlobPinTemplate", "NQHQuestBlobPinTemplate" }) do
+            for pin in map:EnumeratePinsByTemplate(template) do
+                if writable(pin) then
+                    tooltipPins[pin] = true
+                    post(pin, "OnMouseEnter", refreshMapTooltip, pinHooks)
+                    post(pin, "UpdateTooltip", refreshMapTooltip, pinHooks)
+                    local methods = pinHooks[pin] or {}
+                    pinHooks[pin] = methods
+                    -- MapCanvas captures OnEnter before our method hooks, and
+                    -- QuestPin OnLoad aliases the original as UpdateTooltip.
+                    if not methods.script and type(pin.HookScript) == "function" then
+                        methods.script = pcall(pin.HookScript, pin, "OnEnter", refreshMapTooltip)
+                    end
+                end
+            end
+        end
+    end
+    post(map, "AcquirePin", scan, mapHooks)
+    scan()
+end
+
 local function install()
     if type(hooksecurefunc) ~= "function" then return end
     local journalHooks = {
@@ -202,17 +297,8 @@ local function install()
     for name, callback in pairs(journalHooks) do
         if not hooked[name] and type(_G[name]) == "function" then hooked[name] = pcall(hooksecurefunc, name, callback) end
     end
-    local mixin = ObjectiveTrackerBlockMixin
-    if type(mixin) == "table" then
-        for _, name in ipairs({"SetHeader", "UpdateHighlight"}) do
-            local key = "block:" .. name
-            if not hooked[key] and type(mixin[name]) == "function" then
-                hooked[key] = pcall(hooksecurefunc, mixin, name, function(block)
-                    if block.parentModule == QuestObjectiveTracker then queue() end
-                end)
-            end
-        end
-    end
+    installTracker()
+    installMapTooltips()
 end
 
 function api.RefreshQuestPresentation()

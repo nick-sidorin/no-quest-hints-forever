@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Apply the independent quest-level and difficulty-color preferences to native world-map marker tooltip titles, including elite prefixes. Preserve native objectives, type, timer, waypoint text, glow and interactions; share formatting with the journal, tracker and private map tooltips.
+- Keep HUD quest titles filtered after native dirty updates, map restriction toggles and tracker hide/show transitions. Observe concrete copied/pooled block methods instead of only the global mixin; reconcile outside combat without requesting native journal/tracker/layout rebuilds.
+- Preserve the verified 1.9.0 same-update journal correction, personal settings and the dungeon/raid exception boundary. Add behavioral regressions that fail on 1.9.0 for each reported defect; 24 Lua suites pass. Preview still requires Forever testing; this is not physical-controller or universal taint verification.
+
 ## [1.9.0] — 2026-11-29
 
 - Add **Dungeons and raids → Restore quest guidance**, an optional per-character checkbox, OFF by default. Inside dungeon/raid instances, temporarily restore quest tooltip lines, quest/special NPC names and native yellow quest-progress announcements such as item 1/5. Resume saved hiding outside.
