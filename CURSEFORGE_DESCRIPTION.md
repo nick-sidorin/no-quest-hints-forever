@@ -14,7 +14,7 @@ Fifteen independent, optional controls:
 - 🔕 **Hide Quest Progress Popups** — Remove yellow objective updates while keeping other game messages.
 - 🏰 **Restore Guidance in Dungeons and Raids** — Temporarily show quest tooltip hints, NPC names and yellow progress messages inside instances.
 - ⏱️ **Hide Quest Timers** — Keep Blizzard’s timer visible with a hidden tracker, or hide it independently.
-- 🔢 **Hide Quest Levels** — Remove numeric level prefixes from journal/tracker titles and addon map-marker tooltips.
+- 🔢 **Hide Quest Levels** — Remove numeric level prefixes from journal/tracker titles and native or addon map-marker tooltips.
 - 🎨 **Hide Difficulty Colors** — Show quest titles in ordinary yellow instead of difficulty colors.
 - 🎒 **Hide Quest Item Borders** — Remove yellow quest-item borders from Blizzard's bags.
 - 💰 **Hide Item Sell Prices** — Hide vendor values outside trading and at auction with two independent options.
@@ -46,7 +46,7 @@ Enable **Hide quest objectives** and leave **Hide quest turn-in locations** OFF 
 
 **Show hint** overrides the hiding rules for that individual quest. **Hide hint** returns it to your global choices. Existing map-hiding preferences migrate without changing what is visible.
 
-Map-marker tooltips respect hidden levels and difficulty colors immediately. Hover uses Blizzard’s original inner/outer glow without rebuilding or scrolling your quest list; click behavior remains available.
+Native and addon map-marker tooltips respect hidden levels and difficulty colors. Revealed markers use Blizzard’s original inner/outer glow without rebuilding or scrolling your quest list. Native tooltip content, clicks and zone navigation are preserved. Tracker titles retain your choices when map guidance or tracker visibility changes.
 
 **Minimap limitation:** Native hints cannot be restored for individual quests. Mixed modes keep the common minimap hint layer suppressed; this feature does not control native questgiver icons on the minimap.
 
@@ -113,7 +113,7 @@ Upgrade messages appear after loading and distinguish new features from fixes. N
 - Some special NPC names may also be hidden because Blizzard groups them with quest NPC names.
 - Custom bag borders and price overlays from other addons remain under those addons' control.
 
-**Update 1.9.0:** Optional dungeon/raid guidance restores tooltips, NPC names and yellow quest-progress messages inside instances. Fixes journal title flicker from native map-marker hover while preserving existing preferences and interactions.
+**Update 1.9.1:** Fixes quest levels returning in the HUD tracker and appearing in native map-marker tooltips. Preserves zone hover/navigation, native tooltip content and existing preferences.
 
 **[Report a Bug or Suggest a Feature](https://github.com/nick-sidorin/no-quest-hints-forever/issues)**
 

@@ -1,12 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [1.9.1] — 2026-12-03
 
-- Fix preview map-input regression: never add mouse scripts to the full-canvas native/owned quest-blob layers or passive markers. Append only to an existing native marker OnEnter; blob tooltip formatting stays on its existing method/update path.
-
-- Apply the independent quest-level and difficulty-color preferences to native world-map marker tooltip titles, including elite prefixes. Preserve native objectives, type, timer, waypoint text, glow and interactions; share formatting with the journal, tracker and private map tooltips.
-- Keep HUD quest titles filtered after native dirty updates, map restriction toggles and tracker hide/show transitions. Observe concrete copied/pooled block methods instead of only the global mixin; reconcile outside combat without requesting native journal/tracker/layout rebuilds.
-- Preserve the verified 1.9.0 same-update journal correction, personal settings and the dungeon/raid exception boundary. Add behavioral regressions that fail on 1.9.0 for each reported defect; 24 Lua suites pass. Preview still requires Forever testing; this is not physical-controller or universal taint verification.
+- Honor **Hide quest levels** and **Hide difficulty colors** in native world-map quest marker tooltips, including elite level prefixes. Preserve native objectives, type, timer, waypoint text, glow and interactions; share formatting with the journal, tracker and private map tooltips.
+- Keep HUD quest titles filtered after native dirty updates, changing map restrictions, revealing the tracker and reload. Observe concrete copied/pooled block methods and retain deferred cosmetic updates without requesting native journal/tracker/layout rebuilds.
+- Preserve zone hover and navigation by leaving map-sized native/owned quest-blob layers and passive markers without new mouse scripts. Append only to existing native marker OnEnter scripts; blob tooltip formatting stays on its original update path.
+- Preserve the verified 1.9.0 journal correction, personal settings and dungeon/raid exception boundary. All 24 automated suites pass; the owner tested the final preview, confirmed the map-input correction and authorized release. Combat/protected-region changes remain deferred; this is not physical-controller or universal taint verification.
 
 ## [1.9.0] — 2026-11-29
 
