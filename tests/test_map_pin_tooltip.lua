@@ -36,6 +36,7 @@ NORMAL_FONT_COLOR={r=1,g=.82,b=0}
 NoQuestHintsForeverAPI={IsQuestLevelsHidden=function()return levels end,
     IsQuestDifficultyHidden=function()return difficulty end,
     IsMapHidden=function()return true end,IsQuestMapHintAllowed=function()return true end}
+assert(loadfile('NoQuestHintsForever/QuestTitlePolicy.lua'))()
 assert(loadfile('NoQuestHintsForever/ControllerSupport.lua'))()
 local api=NoQuestHintsForeverAPI
 local a={GetQuestID=function()return 1 end,GetCenter=function()return 10,20 end}

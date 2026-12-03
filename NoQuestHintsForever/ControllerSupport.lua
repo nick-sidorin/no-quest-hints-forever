@@ -49,26 +49,7 @@ end
 -- Build the title from raw C data before SetText. Never call the native
 -- title-prefix helper (shared cache) or dispatch native pin/journal hover.
 local function tooltipTitle(id)
-    local log = C_QuestLog or {}
-    if type(log.GetTitleForQuestID) ~= "function" then return end
-    local ok, title = pcall(log.GetTitleForQuestID, id)
-    if not ok or type(title) ~= "string" then return end
-    local level
-    if type(log.GetQuestDifficultyLevel) == "function" then
-        local read, value = pcall(log.GetQuestDifficultyLevel, id)
-        if read and type(value) == "number" then level = value end
-    end
-    local hideLevels = api.IsQuestLevelsHidden and api.IsQuestLevelsHidden()
-    if not hideLevels and level and level > 0 then
-        title = "[" .. math.floor(level) .. "] " .. title
-    end
-    local tint = NORMAL_FONT_COLOR or {r=1,g=0.82,b=0}
-    if not (api.IsQuestDifficultyHidden and api.IsQuestDifficultyHidden())
-        and level and type(GetQuestDifficultyColor) == "function" then
-        local read, value = pcall(GetQuestDifficultyColor, level)
-        if read and type(value) == "table" then tint = value end
-    end
-    return title, tint.r, tint.g, tint.b
+    return api.BuildQuestTooltipTitle(id)
 end
 
 local function renderTooltip(target, pin, id, anchor)

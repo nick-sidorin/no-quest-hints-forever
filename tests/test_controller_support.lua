@@ -41,6 +41,7 @@ C_QuestLog={
     GetTitleForQuestID=function(id) return "Quest "..id end,
     GetQuestObjectives=function() return {{text="Objective 0/1",finished=false},{text="Done",finished=true}} end,
 }
+assert(loadfile('NoQuestHintsForever/QuestTitlePolicy.lua'))()
 assert(loadfile("NoQuestHintsForever/ControllerSupport.lua"))()
 local api=NoQuestHintsForeverAPI
 api.SetQuestMapPinHover=function(pin, shown) pin.privateHover=shown end
