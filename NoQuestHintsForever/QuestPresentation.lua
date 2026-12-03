@@ -274,9 +274,13 @@ installMapTooltips = function()
                     post(pin, "UpdateTooltip", refreshMapTooltip, pinHooks)
                     local methods = pinHooks[pin] or {}
                     pinHooks[pin] = methods
-                    -- MapCanvas captures OnEnter before our method hooks, and
-                    -- QuestPin OnLoad aliases the original as UpdateTooltip.
-                    if not methods.script and type(pin.HookScript) == "function" then
+                    -- Only append to an EXISTING interactive marker script.
+                    -- Blob pins span the canvas and have no native OnEnter;
+                    -- registering one there changes mouse focus over the map.
+                    -- Their native OnUpdate already calls hooked UpdateTooltip.
+                    if template == "QuestPinTemplate" and not methods.script
+                        and type(pin.HookScript) == "function"
+                        and type(call(pin.GetScript, pin, "OnEnter")) == "function" then
                         methods.script = pcall(pin.HookScript, pin, "OnEnter", refreshMapTooltip)
                     end
                 end

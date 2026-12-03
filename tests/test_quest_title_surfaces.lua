@@ -27,6 +27,7 @@ local function session(objectives,turnIns,hidden,late)
         local f={events={},scripts={},shown=true,alpha=1}
         function f:RegisterEvent(e) self.events[e]=true end
         function f:SetScript(e,fn) self.scripts[e]=fn end
+        function f:GetScript(e) return self.scripts[e] end
         function f:HookScript(e,fn)
             local old=self.scripts[e]
             self.scripts[e]=function(...) if old then old(...) end;fn(...) end
@@ -116,11 +117,14 @@ local function session(objectives,turnIns,hidden,late)
         local list=self.pins[t] or {};local i=0
         return function() i=i+1;return list[i] end
     end
-    function map:AcquirePin(template,id)
+    function map:AcquirePin(template,id,passive)
         local p=frame();p.id=id;p.blob=template~='QuestPinTemplate'
         if not p.blob then function p:GetQuestID() return self.id end end
         p.OnMouseEnter=nativeEnter;p.UpdateTooltip=nativeEnter
-        p.scripts.OnEnter=nativeEnter -- pre-hook script/alias references
+        -- Match MapCanvas/QuestBlobDataProvider.xml: the map-sized blob has
+        -- methods and OnUpdate, but NO mouse scripts. Only interactive marker
+        -- pins receive a captured OnEnter from native MapCanvas acquisition.
+        if not p.blob and not passive then p.scripts.OnEnter=nativeEnter end
         p.scripts.OnClick=function() calls.clicks=calls.clicks+1 end
         self.pins[template]=self.pins[template] or {};table.insert(self.pins[template],p)
         return p
@@ -141,6 +145,7 @@ local function session(objectives,turnIns,hidden,late)
         hideQuestLevels=true,hideTracker=hidden,onboardingComplete=true,restoreGuidanceInInstances=true}
     load('NoQuestHintsForever');load('QuestTitlePolicy',true);load('ControllerSupport');load('QuestPresentation')
     event('ADDON_LOADED','NoQuestHintsForever');event('PLAYER_LOGIN');event('LOADING_SCREEN_DISABLED');flush()
+    assert(blob:GetScript('OnEnter')==nil,'presentation installed mouse entry on full-canvas quest blob')
     return {api=NoQuestHintsForeverAPI,info=info,decorated=decorated,pin=pin,blob=blob,map=map,
         flush=flush,event=event,calls=calls,where=where,combat=function(v) combat=v end,
         tooltips=tooltips,late=function() QuestObjectiveTracker=module();event('ADDON_LOADED','Blizzard_ObjectiveTracker');flush() end}
@@ -199,6 +204,16 @@ local function tooltipCases()
     for _,objectives in ipairs({false,true}) do for _,turnIns in ipairs({false,true}) do
         local s=session(objectives,turnIns,false)
         local api,p=s.api,s.pin
+        local ownedBlob=s.map:AcquirePin('NQHQuestBlobPinTemplate',1)
+        assert(ownedBlob:GetScript('OnEnter')==nil,'owned map-sized blob gained a mouse script')
+        local passive=s.map:AcquirePin('QuestPinTemplate',1,true)
+        assert(passive:GetScript('OnEnter')==nil,'noninteractive native marker gained a mouse script')
+        -- Repeat discovery and toggle presentation: never add event handlers to
+        -- either map-sized layer, including pooled/late provider initialization.
+        for i=1,3 do api.RefreshQuestPresentation();s.flush() end
+        assert(s.blob:GetScript('OnEnter')==nil and ownedBlob:GetScript('OnEnter')==nil)
+        ownedBlob:UpdateTooltip()
+        assert(GameTooltip.TextLeft1.text==s.info[1].title,'blob method adapter stopped working')
         for _,levels in ipairs({true,false}) do for _,difficulty in ipairs({false,true}) do
             api.SetQuestLevelsHidden(levels);api.SetQuestDifficultyHidden(difficulty);s.flush()
             local native=levels and s.info[1].title or '[40+] '..s.info[1].title
